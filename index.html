@@ -204,6 +204,20 @@
   .btn-complete{ background:none; border:none; color:var(--accent-deep); font-weight:700;
     font-size:14px; cursor:pointer; font-family:var(--body); padding:10px; }
 
+  /* other stretching: add and remove */
+  [data-mode="other"]{ --accent:#3b7ddd; --accent-deep:#2459a8; --accent-wash:#e5eefb; }
+  .remove{ border:none; background:var(--canvas); color:var(--ink-soft); border-radius:999px;
+    min-width:30px; height:30px; padding:0 9px; font:700 12px var(--body); cursor:pointer; flex-shrink:0; }
+  .remove.sure{ background:#c0362c; color:#fff; }
+  .wide{ width:100%; padding:14px; font-size:15px; }
+  .form{ background:var(--surface); border-radius:16px; box-shadow:var(--shadow); padding:16px; text-align:center; }
+  .form label{ display:block; text-align:left; font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:12px; }
+  .form input:not([type=checkbox]), .form select{ display:block; width:100%; margin-top:5px; padding:11px;
+    border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:16px var(--body); }
+  .form .row{ display:flex; align-items:center; gap:10px; font-size:14px; }
+  .form .row input{ width:20px; height:20px; }
+  .error{ color:#c0362c; font-size:13px; margin-bottom:8px; }
+
   .hidden{ display:none !important; }
 </style>
 </head>
@@ -220,12 +234,29 @@
   <main>
     <div class="section-title" id="listTitle"></div>
     <div id="list"></div>
+    <div id="manage" class="hidden">
+      <button class="addvid wide" id="showAdd" type="button">+ Add stretch</button>
+      <form id="addForm" class="form hidden" novalidate>
+        <label>Name<input id="fName" maxlength="60" autocomplete="off"></label>
+        <label>Description (optional)<input id="fDesc" maxlength="160" autocomplete="off"></label>
+        <label>Type<select id="fType"><option value="duration">Timed</option><option value="reps">Reps</option></select></label>
+        <label><span id="amountLabel">Seconds</span><input id="fAmount" type="number" inputmode="numeric" min="1" value="30"></label>
+        <label class="row"><input id="fSide" type="checkbox"> Each side</label>
+        <div id="formError" class="error"></div>
+        <button class="addvid wide" type="submit">Save stretch</button>
+        <button class="btn-complete" id="cancelAdd" type="button">Cancel</button>
+      </form>
+    </div>
   </main>
 
   <nav>
     <button class="tab on" data-tab="stretch" id="tabStretch">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 7v5l-3 5M12 12l3 5M7 9l5 1 5-1"/></svg>
-      Stretch
+      Daily Stretch
+    </button>
+    <button class="tab" data-tab="other" id="tabOther">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      Other Stretching
     </button>
     <button class="tab" data-tab="gym" id="tabGym">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M3 8l2-2 3 3-2 2zM21 16l-2 2-3-3 2-2zM4 4l1 1M20 20l-1-1"/></svg>
@@ -278,12 +309,21 @@
    ============================================================ */
 /* Your daily stretch routine — one list, done every day. */
 const DAILY_STRETCH = [
-  { name:"Deep squat", desc:"Feet flat on the ground, use a wall for balance if needed", type:"duration", seconds:60 },
-  { name:"World's greatest stretch", desc:"Lunge position, hand next to your front foot, rotate the inside arm up toward the ceiling", type:"duration", seconds:30, perSide:true },
-  { name:"Seal rocks", desc:"Hands under shoulders on your knees, rock from child's pose to upward-facing", type:"duration", seconds:60 },
-  { name:"Frog rocks", desc:"Knees wide in a frog position, hands forward and wide, rock gently forward and back", type:"duration", seconds:60 },
-  { name:"Inverted cat–cow", desc:"Hands on the wall, move through cat and cow with your breath", type:"duration", seconds:60 },
+  { name:"Cat / Cow", desc:"On hands and knees, arch and round your back with your breath", type:"reps", sets:1, reps:15 },
+  { name:"Child pose", desc:"Sit your hips back to your heels and reach your arms forward", type:"duration", seconds:30 },
+  { name:"Cobra pose", desc:"Lie on your front and press your chest up, hips staying down", type:"duration", seconds:30 },
+  { name:"Deep squat", desc:"Feet flat on the ground, use a wall for balance if needed", type:"duration", seconds:30 },
+  { name:"Seal rocks", desc:"Hands under shoulders on your knees, rock from child's pose to upward-facing", type:"duration", seconds:30 },
+  { name:"Frog rocks", desc:"Knees wide in a frog position, hands forward and wide, rock gently forward and back", type:"duration", seconds:30 },
+  { name:"Deep lunge", desc:"Sink into a long lunge and let the hips drop — each side", type:"duration", seconds:30, perSide:true },
+  { name:"World's greatest stretch", desc:"Lunge position, hand next to your front foot, rotate the inside arm up toward the ceiling", type:"reps", sets:1, reps:10, perSide:true },
   { name:"90/90s", desc:"Seated, both knees bent at 90°, rotate your hips from side to side", type:"duration", seconds:60 },
+  { name:"Lumbar rotation", desc:"Lie on your back, knees bent, let them roll gently side to side", type:"reps", sets:1, reps:15 },
+  { name:"Tibialis stretch", desc:"Kneel with the tops of your feet flat and sit back gently", type:"duration", seconds:30 },
+];
+
+/* Starting list for Other Stretching. After that, add and remove in the app. */
+const OTHER_STRETCH = [
   { name:"Bear quad extensions", desc:"From a bear position, sit the hips back, then straighten up through the quads", type:"reps", sets:1, reps:10 },
   { name:"Kneeling thoracic rotations", desc:"On your knees, hand behind head, rotate through the upper back — each side", type:"reps", sets:1, reps:10, perSide:true },
   { name:"Squatting windmills", desc:"Hold a deep squat and reach one arm at a time to the ceiling", type:"reps", sets:1, reps:10, perSide:true },
@@ -330,14 +370,14 @@ const DATA = {
 };
 
 const DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const LABELS = { stretch:"Daily Stretch", gym:"Gym Workout" };
+const LABELS = { stretch:"Daily Stretch", other:"Other Stretching", gym:"Gym Workout" };
 
 /* ---------- state ---------- */
 const weekdayIdx = d => (d.getDay() + 6) % 7; // JS Sun=0 → our Mon=0
 let todayIdx = weekdayIdx(new Date());
 let state = { tab:"stretch", day:todayIdx, ex:null };
 
-function curList(){ return state.tab==="stretch" ? DATA.stretch : DATA.gym[state.day]; }
+function curList(){ return state.tab==="gym" ? DATA.gym[state.day] : state.tab==="other" ? otherList : DATA.stretch; }
 
 /* Videos follow the exercise itself, not its day or position */
 function exId(ex){ return ex.id || ex.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); }
@@ -362,6 +402,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ 
 
 let done = lsGet("done.v2", {});
 let setLog = lsGet("sets.v2", {});
+let otherList = lsGet("other.v1", OTHER_STRETCH);
 
 /* IndexedDB video store, with in-memory fallback */
 let idb=null;
@@ -387,7 +428,7 @@ async function videoSet(id,blob){
 }
 
 /* Move videos saved by the earlier version (keyed by day + position) */
-const OLD_STRETCH = DAILY_STRETCH.slice(0,5);
+const OLD_STRETCH = ["Deep squat","World's greatest stretch","Seal rocks","Frog rocks","Inverted cat–cow"].map(name=>({name}));
 async function migrateVideos(){
   for(let d=0; d<7; d++){
     for(const [tab,list] of [["stretch",OLD_STRETCH],["gym",DATA.gym[d]]]){
@@ -406,15 +447,20 @@ const migrated = migrateVideos().catch(()=>{});
 const $ = s=>document.querySelector(s);
 
 function render(){
-  const stretch = state.tab==="stretch";
+  const gym = state.tab==="gym";
   document.body.dataset.mode = state.tab;
   $("#eyebrow").textContent = LABELS[state.tab];
-  $("#headline").textContent = stretch || state.day===todayIdx ? "Today's movement" : DOW[state.day]+"'s plan";
-  $("#subline").textContent = stretch ? "Same routine every day. Tap an exercise to begin." : "Tap a day to plan ahead. Tap an exercise to begin.";
-  $("#tabStretch").classList.toggle("on", stretch);
-  $("#tabGym").classList.toggle("on", !stretch);
-  $("#days").classList.toggle("hidden", stretch);
-  if(!stretch) renderDays();
+  $("#headline").textContent = state.tab==="other" ? "Extra stretches"
+    : !gym || state.day===todayIdx ? "Today's movement" : DOW[state.day]+"'s plan";
+  $("#subline").textContent = gym ? "Tap a day to plan ahead. Tap an exercise to begin."
+    : state.tab==="other" ? "Add or remove stretches to suit you."
+    : "Same routine every day. Tap an exercise to begin.";
+  $("#tabStretch").classList.toggle("on", state.tab==="stretch");
+  $("#tabOther").classList.toggle("on", state.tab==="other");
+  $("#tabGym").classList.toggle("on", gym);
+  $("#days").classList.toggle("hidden", !gym);
+  $("#manage").classList.toggle("hidden", state.tab!=="other");
+  if(gym) renderDays();
   renderList();
 }
 
@@ -437,8 +483,9 @@ function renderList(){
     : "";
   const list=$("#list"); list.innerHTML="";
   if(!items.length){
-    list.innerHTML=`<div class="empty"><b>Nothing planned for ${DOW[state.day]}</b>
-      Add a workout for this day in the exercise data.</div>`;
+    list.innerHTML = state.tab==="other"
+      ? `<div class="empty"><b>No stretches yet</b>Add one below.</div>`
+      : `<div class="empty"><b>Nothing planned for ${DOW[state.day]}</b>Add a workout for this day in the exercise data.</div>`;
     return;
   }
   let insertedOptional=false;
@@ -459,14 +506,55 @@ function renderList(){
     }
     const c=document.createElement("div");
     c.className="card"+(isDone?" done":"");
-    c.innerHTML=`<div class="meta"><div class="name">${ex.name}</div>
-      <div class="desc">${ex.desc||""}</div></div>
+    c.innerHTML=`<div class="meta"><div class="name">${esc(ex.name)}</div>
+      <div class="desc">${esc(ex.desc||"")}</div></div>
       <span class="badge">${tag}</span>
       <span class="check"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span>`;
     c.onclick=()=>openPlayer(i);
+    if(state.tab==="other"){
+      const x=document.createElement("button");
+      x.className="remove"; x.textContent="✕"; x.setAttribute("aria-label","Remove "+ex.name);
+      x.onclick=e=>{
+        e.stopPropagation();
+        if(!x.classList.contains("sure")){
+          x.classList.add("sure"); x.textContent="Remove?";
+          setTimeout(()=>{ x.classList.remove("sure"); x.textContent="✕"; },3000);
+          return;
+        }
+        otherList=otherList.filter((_,k)=>k!==i); lsSet("other.v1",otherList); render();
+      };
+      c.appendChild(x);
+    }
     list.appendChild(c);
   });
 }
+
+function esc(t){ return String(t).replace(/[&<>"']/g,ch=>`&#${ch.charCodeAt(0)};`); }
+
+/* ---------- add a stretch ---------- */
+function showForm(open){
+  $("#addForm").classList.toggle("hidden",!open);
+  $("#showAdd").classList.toggle("hidden",open);
+  $("#formError").textContent="";
+}
+$("#showAdd").onclick=()=>showForm(true);
+$("#cancelAdd").onclick=()=>{ $("#addForm").reset(); showForm(false); };
+$("#fType").onchange=()=>{
+  const timed=$("#fType").value==="duration";
+  $("#amountLabel").textContent=timed?"Seconds":"Reps";
+  $("#fAmount").value=timed?30:10;
+};
+$("#addForm").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("#fName").value.trim(), amount=Math.round(+$("#fAmount").value), type=$("#fType").value;
+  if(!name || !(amount>=1)){ $("#formError").textContent="Enter a name and a number of 1 or more."; return; }
+  const ex={ name, desc:$("#fDesc").value.trim(), type, perSide:$("#fSide").checked };
+  if(type==="duration") ex.seconds=amount; else { ex.sets=1; ex.reps=amount; }
+  if(!exId(ex)) ex.id="custom-"+Date.now();
+  if(otherList.some(o=>exId(o)===exId(ex))){ $("#formError").textContent="That stretch is already in the list."; return; }
+  otherList=[...otherList,ex]; lsSet("other.v1",otherList);
+  $("#addForm").reset(); $("#amountLabel").textContent="Seconds"; showForm(false); render();
+};
 
 function fmt(s){ const m=Math.floor(s/60), sec=s%60; return m? `${m}:${String(sec).padStart(2,"0")}` : `${sec}s`; }
 
@@ -488,7 +576,7 @@ function drawSetDots(){
 async function openPlayer(i){
   state.ex=i;
   const ex=curList()[i];
-  $("#ptitle").textContent = state.tab==="stretch" ? LABELS.stretch : `${LABELS.gym} · ${DOW[state.day]}`;
+  $("#ptitle").textContent = state.tab==="gym" ? `${LABELS.gym} · ${DOW[state.day]}` : LABELS[state.tab];
   $("#pname").textContent = ex.name;
   $("#pdesc").textContent = ex.desc||"";
   await renderVideo(i,ex);
@@ -641,6 +729,7 @@ document.addEventListener("visibilitychange",()=>{
 $("#markComplete").onclick=()=>{ setDone(state.ex,true); closePlayer(); };
 $("#closePlayer").onclick=closePlayer;
 $("#tabStretch").onclick=()=>{ state.tab="stretch"; render(); };
+$("#tabOther").onclick=()=>{ state.tab="other"; render(); };
 $("#tabGym").onclick=()=>{ state.tab="gym"; render(); };
 
 render();
